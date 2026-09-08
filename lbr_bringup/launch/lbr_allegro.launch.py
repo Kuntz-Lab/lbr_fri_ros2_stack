@@ -78,6 +78,7 @@ from launch.substitutions import (
     PythonExpression,
 )
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -141,6 +142,34 @@ def generate_launch_description() -> LaunchDescription:
         )
     )
     hand = LaunchConfiguration("hand")
+
+    ld.add_action(
+        DeclareLaunchArgument(
+            "mock_contact_at",
+            default_value="0.0",
+            description="hand:=mock only. Radians of per-digit joint travel at which "
+            "the mock hand meets a virtual object, so the fingertip tactile topic "
+            "reads a contact force and the GraspClose action can be exercised with no "
+            "hardware. 0 (the default) is an EMPTY hand: tactile still publishes, it "
+            "reads zero, and a close runs to its no-contact timeout. 0.15 is a good "
+            "object: measured, every digit of the default tripod reaches 300 "
+            "counts inside the close's 50 mm budget. Do not raise it much -- the "
+            "THUMB accumulates joint travel more slowly than a finger for the "
+            "same fingertip distance (47 mm against 37 mm at 0.15), so by 0.35 "
+            "the fingers touch and the thumb never does.",
+        )
+    )
+    ld.add_action(
+        DeclareLaunchArgument(
+            "mock_contact_gain",
+            default_value="2000.0",
+            description="hand:=mock only. Tactile counts per radian of commanded "
+            "travel past the object. Raise it to reach the close's abort ceiling "
+            "sooner, or far enough that the true reading passes 5000 and the sensor "
+            "goes out of range -- which the mock reproduces as the driver does, by "
+            "reporting ZERO rather than a maximum.",
+        )
+    )
 
     ld.add_action(
         DeclareLaunchArgument(
@@ -277,6 +306,12 @@ def generate_launch_description() -> LaunchDescription:
             executable="allegro_mock_node.py",
             name="allegro_mock_node",
             output="screen",
+            parameters=[
+                {"tactile_contact_at": ParameterValue(
+                    LaunchConfiguration("mock_contact_at"), value_type=float)},
+                {"tactile_gain": ParameterValue(
+                    LaunchConfiguration("mock_contact_gain"), value_type=float)},
+            ],
             remappings=hand_remappings,
             condition=IfCondition(PythonExpression(["'", hand, "' == 'mock'"])),
         )
