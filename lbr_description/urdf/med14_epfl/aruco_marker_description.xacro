@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<robot name="aruco_marker" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!--
+        The ArUco marker lying on the robot table, which the scene camera is calibrated against
+        (builder_ros's calibration node). DICT_5X5, id 0; the black square is 13.6 cm wide.
+
+        Measured on 2026-12-22 with a ruler, in the robot base frame <robot_name>_link_0: the marker's
+        bottom right corner is at x = 0.285, y = 0.155, on the table's top face (z = 0). It is the
+        corner nearest the robot. "Bottom right" is the marker's own, with its pattern upright: seen
+        from the front of the table the marker is upside down.
+
+        The link's frame is ArUco's: the origin is the marker's center, x points to its right, y to its
+        top and z out of the paper. The marker's sides are parallel to the table's, with
+
+          - the marker x axis along the robot -y axis
+          - the marker y axis along the robot +x axis
+
+        If the marker is moved, measure the corner again and change corner_x and corner_y.
+    -->
+    <xacro:macro name="aruco_marker_description" params="parent_link robot_name">
+
+        <!-- keep in step with the calibration node's marker_size -->
+        <xacro:property name="aruco_size" value="0.136" />
+        <xacro:property name="corner_x" value="0.285" />
+        <xacro:property name="corner_y" value="0.155" />
+        <xacro:property name="paper_thickness" value="0.001" />
+
+        <!-- visual only: a sheet of paper is no obstacle -->
+        <link name="${robot_name}_aruco_marker_link">
+            <visual>
+                <geometry>
+                    <box size="${aruco_size} ${aruco_size} ${paper_thickness}" />
+                </geometry>
+                <origin xyz="0 0 ${paper_thickness/2}" rpy="0 0 0" />
+                <material name="aruco_marker_black">
+                    <color rgba="0.05 0.05 0.05 1" />
+                </material>
+            </visual>
+        </link>
+
+        <joint name="${robot_name}_aruco_marker_joint" type="fixed">
+            <parent link="${parent_link}" />
+            <child link="${robot_name}_aruco_marker_link" />
+            <origin xyz="${corner_x + aruco_size/2} ${corner_y + aruco_size/2} 0" rpy="0 0 ${-pi/2}" />
+        </joint>
+
+    </xacro:macro>
+
+</robot>

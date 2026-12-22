@@ -9,6 +9,7 @@
     <xacro:include filename="$(find lbr_description)/urdf/med14_epfl/common_properties.xacro" />
     <xacro:include filename="$(find lbr_description)/urdf/med14_epfl/table_description.xacro" />
     <xacro:include filename="$(find lbr_description)/urdf/med14_epfl/workspace_table_description.xacro" />
+    <xacro:include filename="$(find lbr_description)/urdf/med14_epfl/aruco_marker_description.xacro" />
 
     <xacro:arg name="robot_name" default="lbr" />
     <xacro:arg name="mode" default="true" />
@@ -47,6 +48,11 @@
 
     <!-- attach workspace table to robot base -->
     <xacro:workspace_table_description
+        parent_link="$(arg robot_name)_link_0"
+        robot_name="$(arg robot_name)" />
+
+    <!-- attach the scene camera's calibration marker to robot base -->
+    <xacro:aruco_marker_description
         parent_link="$(arg robot_name)_link_0"
         robot_name="$(arg robot_name)" />
 

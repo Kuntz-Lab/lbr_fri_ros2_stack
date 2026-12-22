@@ -74,9 +74,44 @@
       ## Collision checking for the entire robot body
       check_collisions: true # Check collisions?
       collision_check_rate: 10.0 # [Hz] Collision-checking can easily bog down a CPU if done too often.
-      # The Allegro fingers sit ~9.7 mm apart at rest (measured link_5_0 <-> link_8_0),
-      # which is inside the 0.01 the other models use, so Servo would decelerate
-      # permanently and log "Close to a collision" forever. 0.005 clears the resting
-      # hand while still protecting the fingers, which really can collide when curled.
-      self_collision_proximity_threshold: 0.005 # Start decelerating when a self-collision is this far [m]
+      # AS CLOSE TO OFF AS SERVO PERMITS. One micron, which is a deceleration
+      # band no pair of links can realistically sit inside, so in practice the
+      # self-collision scaling never engages.
+      #
+      # NOT ZERO, and this is the trap: `ServoParameters::validate()` rejects
+      # this parameter at <= 0 with "should be greater than zero. Check yaml
+      # file." and servo_node then never comes up. The failure does not look like
+      # a bad parameter from the operator's chair -- it looks like the ARM being
+      # dead while the FINGERS still work, because the hand is driven straight
+      # over CAN by allegro_node_grasp and never goes through Servo at all.
+      #
+      # WHY. A hand that is gripping something is, geometrically, a hand whose
+      # links are nearly touching -- that is what a grasp IS. Servo's collision
+      # scaling is a single scalar applied to the WHOLE arm command, so any
+      # proximity band wide enough to be meaningful makes a closed hand stop the
+      # arm outright. Measured: at rest the fingers sit ~9.7 mm apart (link_5_0
+      # <-> link_8_0), which already forced this below the 0.01 every other model
+      # uses; closed on an object they are far nearer than the 0.005 that
+      # replaced it, and a lift then reports DECELERATE_FOR_COLLISION on 100% of
+      # ticks and travels 1 mm of a commanded 100 mm.
+      #
+      # WHAT THIS DOES NOT TURN OFF, because it is the next thing to suspect if a
+      # lift still will not move:
+      #
+      #  * ACTUAL self-collision. `collision_detected_` is set from
+      #    `checkSelfCollision` independently of this threshold and zeroes the
+      #    command outright, so links that genuinely interpenetrate still halt
+      #    the arm. That is an SRDF matter -- and note that the opposing
+      #    fingertip pairs (link_3_0_tip <-> link_15_0_tip and its two siblings)
+      #    carry NO `disable_collisions` entry in med14_allegro.srdf, because the
+      #    setup assistant sampled them at the open posture where they never
+      #    touch.
+      #  * scene collision, still at `scene_collision_proximity_threshold` below.
+      #    Lifting an object off the bench keeps the fingertips well inside that
+      #    20 mm of the table.
+      #
+      # Servo computes `-log(0.001) / threshold` for the decay coefficient, which
+      # at 1e-6 is large but finite -- so the band is genuinely 1 um wide rather
+      # than degenerate, and no inf or NaN reaches the velocity scale.
+      self_collision_proximity_threshold: 0.000001 # 1 um: effectively off, and > 0 as Servo requires
       scene_collision_proximity_threshold: 0.02 # Start decelerating when a scene collision is this far [m]
